@@ -5,24 +5,26 @@ The BIG-IP Controller for Kubernetes installs as a
 `Deployment object <https://kubernetes.io/docs/concepts/workloads/controllers/deployment/>`_
 
 .. seealso:: The official CIS documentation is here:
-   `Install the BIG-IP Controller: Kubernetes <https://clouddocs.f5.com/containers/v2/kubernetes/kctlr-app-install.html>`_
+   `Install the BIG-IP Controller: Kubernetes <https://clouddocs.f5.com/containers/latest/userguide/kubernetes/#cis-installation>`_
 
 In this lab we'll use NodePort mode to deploy an application to the BIG-IP.
 
 .. seealso::
-   For more information see `BIG-IP Controller Modes <http://clouddocs.f5.com/containers/v2/kubernetes/kctlr-modes.html>`_
+   For more information see `BIG-IP Deployment Options <https://clouddocs.f5.com/containers/latest/userguide/config-options.html>`_
 
 BIG-IP Setup
 ------------
 
-Via RDP connect to the UDF lab "jumpbox" host.
+#. Browse to the **Deployment** tab of your UDF lab session at https://udf.f5.com 
+   and connect to **BIG-IP1** using the **TMUI** access method.
 
-.. note:: Username and password are: **ubuntu/ubuntu**
+   .. image:: ../images/udf-start.png
 
-#. Open firefox and connect to bigip1 management console. For your convenience
-   there's a shortcut on the firefox toolbar.
+#. Login with username: **admin** and password: **F5site02@**.
 
-   .. note:: Username and password are: **admin/admin**
+   .. image:: ../images/TMUILogin.png
+
+   .. image:: ../images/TMUILicense.png
 
    .. attention::
 
@@ -38,19 +40,27 @@ Via RDP connect to the UDF lab "jumpbox" host.
 
       .. image:: ../images/f5-check-partition.png
 
-#. First we need to setup a partition that will be used by F5 Container Ingress
-   Service.
+#. Create a **partition**, which is requiredfor F5 Container Ingress Service.
 
-   - GoTo: :menuselection:`System --> Users --> Partition List`
-   - Create a new partition called "kubernetes" (use default settings)
+   - Browse to: :menuselection:`System --> Users --> Partition List`
+
+      .. attention::
+
+         - Be sure to be in the ``Common`` partition before creating the following
+         objects.
+
+         .. image:: ../images/f5-check-partition.png
+            
+   - Create a new partition called "**kubernetes**" (use default settings)
    - Click Finished
 
    .. image:: ../images/f5-container-connector-bigip-partition-setup.png
 
+   # Via the CLI:
+
    .. code-block:: bash
 
-      # From the CLI:
-      ssh admin@10.1.1.4 tmsh create auth partition kubernetes
+      tmsh create auth partition kubernetes
 
 #. Verify AS3 is installed.
 
@@ -60,16 +70,16 @@ Via RDP connect to the UDF lab "jumpbox" host.
    .. seealso:: For more info click here:
       `Application Services 3 Extension Documentation <https://clouddocs.f5.com/products/extensions/f5-appsvcs-extension/latest/>`_
 
-   - GoTo: :menuselection:`iApps --> Package Management LX` and confirm
-     "f5-appsvcs" is in the last as shown below.
+   - Browse to: :menuselection:`iApps --> Package Management LX` and confirm
+     "*f5-appsvcs*" is in the list as shown below.
 
      .. image:: ../images/confirm-as3-installed.png
 
-#. If AS3 is NOT installed follow these steps:
+#. If *AS3* **is NOT** installed follow these steps:
 
    - Click here to: `Download latest AS3 <https://github.com/F5Networks/f5-appsvcs-extension/releases>`_
 
-   - Go back to: :menuselection:`iApps --> Package Management LX`
+   - Browse back to: :menuselection:`iApps --> Package Management LX`
 
      - Click Import
      - Browse and select downloaded AS3 RPM
@@ -78,26 +88,25 @@ Via RDP connect to the UDF lab "jumpbox" host.
 Explore the Kubernetes Cluster
 ------------------------------
 
-#. On the jumphost open a terminal and start an SSH session with kube-master1.
+#. Go back to the **Deployment** tab of your UDF lab session at https://udf.f5.com 
+   and connect to **kube-master1** using the **Web Shell** access method.
 
-   .. image:: ../images/start-term.png
+   .. image:: ../images/WEBSHELL.png
 
-   .. code-block:: bash
+#. The CLI will appear in a new window or tab.
+   Switch to the **ubuntu** user account using the following "**su**" command.
 
-      # If directed to, accept the authenticity of the host by typing "yes" and hitting Enter to continue.
-
-      ssh kube-master1
-
-   .. image:: ../images/sshtokubemaster1.png
-
-#. "git" the demo files
-
-   .. note:: These files should already be there and upon login updated. If not
-      use the following command to clone the repo.
+   .. image:: ../images/WEBSHELLroot.png
 
    .. code-block:: bash
 
-      git clone -b develop https://github.com/f5devcentral/f5-agility-labs-containers.git ~/agilitydocs
+      su ubuntu
+
+#. Set the working directy with the "**cd**" command. 
+
+   .. note:: All the files in the working directory are available upon login of the ubuntu user account.
+
+   .. code-block:: bash
 
       cd ~/agilitydocs/docs/class1/kubernetes
 
@@ -109,11 +118,11 @@ Explore the Kubernetes Cluster
 
    To list all nodes that are known to the master:
 
+   .. image:: ../images/kube-get-nodes.png
+
    .. code-block:: bash
 
       kubectl get nodes
-
-   .. image:: ../images/kube-get-nodes.png
 
    .. attention::
       If the node STATUS shows **NotReady** or **SchedulingDisabled** contact
@@ -138,15 +147,15 @@ CIS Deployment
    `F5 Container Ingress Services - Kubernetes <https://clouddocs.f5.com/containers/v2/kubernetes/>`_
 
 Now that BIG-IP is licensed and prepped with the "kubernetes" partition, we
-need to define a `Kubernetes deployment <https://kubernetes.io/docs/user-guide/deployments/>`_
-and create a `Kubernetes secret <https://kubernetes.io/docs/user-guide/secrets/>`_
+need to define a `Kubernetes deployment <https://kubernetes.io/docs/concepts/workloads/controllers/deployment/>`_
+and create a `Kubernetes secret <https://kubernetes.io/docs/concepts/configuration/secret/>`_
 to hide our bigip credentials.
 
 #. Create bigip login secret
 
    .. code-block:: bash
 
-      kubectl create secret generic bigip-login -n kube-system --from-literal=username=admin --from-literal=password=admin
+      kubectl create secret generic bigip-login -n kube-system --from-literal=username=admin --from-literal=password=F5site02@
 
    You should see something similar to this:
 
@@ -175,7 +184,7 @@ to hide our bigip credentials.
 
 #. At this point we have two deployment mode options, Nodeport or ClusterIP.
    This class will feature both modes. For more information see
-   `BIG-IP Controller Modes <http://clouddocs.f5.com/containers/v2/kubernetes/kctlr-modes.html>`_
+   `BIG-IP Controller Modes <https://clouddocs.f5.com/containers/latest/userguide/config-options.html>`_
 
    Lets start with **Nodeport mode**
 
@@ -235,60 +244,10 @@ check the logs, kubectl command or docker command.
 #. Using ``kubectl`` command: you need to use the full name of your pod as
    shown in the previous image.
 
+   # For example:
+
    .. code-block:: bash
 
-      # For example:
       kubectl logs k8s-bigip-ctlr-7469c978f9-6hvbv -n kube-system
 
    .. image:: ../images/f5-container-connector-check-logs-kubectl.png
-
-#. Using docker logs command: From the previous check we know the container
-   is running on kube-node2. On your current session with kube-master1 SSH to
-   kube-node2 first and then run the docker command:
-
-   .. important:: Be sure to check which Node your "connector" is running on.
-
-   .. code-block:: bash
-
-      # If directed to, accept the authenticity of the host by typing "yes" and hitting Enter to continue.
-
-      ssh kube-node2
-
-      sudo docker ps
-
-   Here we can see our container ID is "e7f69e3ad5c6"
-
-   .. image:: ../images/f5-container-connector-find-dockerID--controller-container.png
-
-   Now we can check our container logs:
-
-   .. code-block:: bash
-
-      sudo docker logs e7f69e3ad5c6
-
-   .. image:: ../images/f5-container-connector-check-logs-controller-container.png
-
-   .. important:: The log messages here are identical to the log messages
-      displayed in the previous kubectl logs command.
-
-#. Exit kube-node2 back to kube-master1
-
-   .. code-block:: bash
-
-      exit
-
-#. You can connect to your container with kubectl as well. This is something
-   not typically needed but support may direct you to do so.
-
-   .. important:: Be sure the previous command to exit **kube-node2** back to
-      kube-master1 was successfull.
-
-   .. code-block:: bash
-
-      kubectl exec -it k8s-bigip-ctlr-7469c978f9-6hvbv -n kube-system  -- /bin/sh
-
-      cd /app
-
-      ls -la
-
-      exit
